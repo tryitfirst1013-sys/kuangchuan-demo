@@ -36,7 +36,7 @@ a{color:inherit;text-decoration:none}
 .cloud{position:absolute;left:0;bottom:-2%;width:calc(62vh * 4800 / 648 * 2 + 100vw);height:62vh;background:url(img/clouds_tile.webp) 0 100%/auto 100% repeat-x;pointer-events:none;will-change:transform}
 .cloud.back{opacity:.9}.cloud.front{height:46vh;width:calc(46vh * 4800 / 648 * 2 + 100vw);z-index:6}
 .prod{will-change:transform,opacity;position:absolute;left:54%;bottom:12vh;width:min(68vh,44vw);aspect-ratio:1;transform-origin:50% 100%;z-index:4;will-change:transform}
-.prod img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 30px 40px rgba(60,30,10,.28))}
+.prod img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 30px 40px rgba(60,30,10,.28))}
 .glow{position:absolute;left:58%;bottom:18vh;width:min(60vh,50vw);aspect-ratio:1;transform:translateX(-12%);border-radius:50%;background:radial-gradient(circle,rgba(255,240,210,.85),rgba(255,230,190,0) 62%);z-index:3}
 .info{position:absolute;left:8vw;top:22vh;width:min(38vw,520px);z-index:7}
 .info .no{font:700 13px "Noto Sans TC";letter-spacing:.3em}
@@ -156,7 +156,7 @@ footer{max-width:1180px;margin:10vh auto 0;display:flex;justify-content:space-be
 <div class="tip" id="tip"></div>
 
 <section id="buy">
- <a class="shop" href="https://www.kuangchuan.com/" target="_blank" rel="noopener"><img class="pk" src="p/03046_茉莉蜜茶300ml鋁箔包.png" alt=""><img class="pk pk2" src="p/02032_保久乳成分無調整200ml.png" alt="">
+ <a class="shop" href="https://www.kuangchuan.com/" target="_blank" rel="noopener"><img class="pk" src="ph/03046.webp" alt=""><img class="pk pk2" src="ph/02032.webp" alt="">
   <small>光泉線上購</small><h3>整箱，<br>送到家。</h3><p>線上購以常溫品為主，按箱賣（24 入或 12 入）。茉莉蜜茶 300ml 24 入 $288。（價格取自光泉線上購，示意連結到官網首頁）</p><span class="go">去逛逛 →</span></a>
  <a class="b2b" href="https://www.kuangchuan.com/" target="_blank" rel="noopener"><small>業務洽談</small><h3>開店、通路、<br>企業團購。</h3><p>餐飲、咖啡店、企業福委，商務用乳品和飲料都可以談。（示意連結到官網首頁）</p><span class="go">跟業務聊聊 →</span></a>
 </section>
@@ -172,30 +172,43 @@ footer{max-width:1180px;margin:10vh auto 0;display:flex;justify-content:space-be
 <script>
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lin=(x,a,b)=>clamp((x-a)/(b-a)),eo=x=>1-Math.pow(1-x,3),eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
 const MOB=innerWidth<820,V=MOB?'m':'d',$=id=>document.getElementById(id);
-/* ---------- 橫幅：WebP 連續畫面跟著滾動（相鄰兩格淡入淡出補中間） ---------- */
-let IDX,C=null;
+/* ---------- 橫幅：兩階段畫面包（先載輕版馬上能滑，高畫質分段在背景載，載到哪換到哪）；相鄰兩張淡入淡出補中間 ---------- */
+let C=null;window.__miss=0;window.__paints=0;window.__hd=0;
 function mk(b){return window.createImageBitmap?createImageBitmap(b):new Promise((ok,no)=>{const m=new Image(),u=URL.createObjectURL(b);m.onload=()=>{URL.revokeObjectURL(u);ok(m)};m.onerror=no;m.src=u})}
-function dec(j){if(!C||!C.blobs||j<0||j>=C.blobs.length||C.bm.has(j)||C.pend.has(j)||C.pend.size>=(MOB?3:6))return;C.pend.add(j);
- mk(C.blobs[j]).then(b=>{C.pend.delete(j);C.bm.set(j,b);if(C.bm.size>(MOB?48:80)){let far=-1,fd=-1;C.bm.forEach((_,x)=>{const d=Math.abs(x-C.want);if(d>fd){fd=d;far=x}});const o=C.bm.get(far);C.bm.delete(far);o.close&&o.close()}lastId=''}).catch(()=>C.pend.delete(j))}
-function fidx(p){/* 動作量對應 → 連續的「第幾張」（可以是小數） */
- const cum=C.cum;let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<p)lo=m+1;else hi=m}
- const f=lo>0&&cum[lo]>cum[lo-1]?lo-1+(p-cum[lo-1])/(cum[lo]-cum[lo-1]):lo;const st=C.sel.length>1?C.sel[1]-C.sel[0]:1;return Math.min(C.sel.length-1,f/st)}
+function src(j){/* 第 j 張用哪一張的檔：高畫質有就用，沒有就找最近的輕版 */
+ if(C.blob[j])return j;for(let d=1;d<6;d++){if(C.blob[j-d])return j-d;if(C.blob[j+d])return j+d}return -1}
+function dec(j){if(!C||j<0||j>=C.n)return;const k=src(j);if(k<0)return;const have=C.bm.get(k);if(have&&have.q>=C.q[k])return;if(C.pend.has(k)||C.pend.size>=(MOB?4:8))return;
+ C.pend.add(k);const q=C.q[k];mk(C.blob[k]).then(b=>{C.pend.delete(k);const o=C.bm.get(k);if(o&&o.b.close)o.b.close();C.bm.set(k,{b,q});
+  if(C.bm.size>(MOB?40:36)){let far=-1,fd=-1;C.bm.forEach((_,x)=>{const d=Math.abs(x-C.want);if(d>fd){fd=d;far=x}});const z=C.bm.get(far);C.bm.delete(far);z.b.close&&z.b.close()}lastId=''}).catch(()=>C.pend.delete(k))}
+function fidx(p){const cum=C.cum;let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<p)lo=m+1;else hi=m}
+ return lo>0&&cum[lo]>cum[lo-1]?lo-1+(p-cum[lo-1])/(cum[lo]-cum[lo-1]):lo}
 const cv=$('cv');let lastId='';
-function near(j){let b=C.bm.get(j);if(b)return b;let bd=1e9;C.bm.forEach((x,i)=>{const d=Math.abs(i-j);if(d<bd){bd=d;b=x}});return b}
-let lastJ=0,dirJ=1;window.__miss=0;window.__paints=0;
-function paint(fi){const j=Math.floor(fi),k=fi-j;if(j!==lastJ){dirJ=j>lastJ?1:-1;lastJ=j}C.want=j;dec(j);dec(j+1);for(let d=2;d<(MOB?20:32);d++)dec(j+d*dirJ);dec(j-dirJ);
- if(j!==C._pj){C._pj=j;window.__paints++;if(!C.bm.has(j))window.__miss++}
- const A=near(j),B=C.bm.get(j+1);if(!A)return;
- const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(devicePixelRatio||1,2);if(cv.width!==Math.round(w*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r);lastId=''}
- const id=j+':'+(C.bm.has(j)?1:0)+':'+(B?Math.round(k*20):-1);if(id===lastId)return;lastId=id;
- const x=cv.getContext('2d'),dr=(b,a)=>{const sc=Math.max(cv.width/b.width,cv.height/b.height),dw=b.width*sc,dh=b.height*sc;x.globalAlpha=a;x.drawImage(b,(cv.width-dw)/2,(cv.height-dh)/2,dw,dh)};
- dr(A,1);if(B&&k>.03)dr(B,k);x.globalAlpha=1}
-window.__ok=()=>!C||(C.blobs&&C.bm.has(C.want)&&(C.want+1>=C.blobs.length||C.bm.has(C.want+1)));
-fetch('idx.json').then(r=>r.json()).then(async ix=>{IDX=ix;const c=ix.clips.hero,v=c[V];C={cum:c.cum,sel:v.sel,lens:v.len,blobs:null,bm:new Map(),pend:new Set(),want:0};
- const res=await fetch(V+'/hero.bin');const total=+res.headers.get('content-length')||v.len.reduce((a,b)=>a+b,0);const rd=res.body.getReader();const parts=[];let got=0;
- for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;document.querySelector('#load u').style.width=(got/total*100)+'%'}
- const u=new Uint8Array(got);let o=0;parts.forEach(p=>{u.set(p,o);o+=p.length});o=0;C.blobs=v.len.map(l=>{const x=new Blob([u.subarray(o,o+l)],{type:'image/webp'});o+=l;return x});
- for(let j=0;j<12;j++)dec(j);$('load').style.display='none';window.__ready=true});
+function got(j){const k=src(j);if(k<0)return null;const e=C.bm.get(k);if(e)return e;let best=null,bd=1e9;C.bm.forEach((x,i)=>{const d=Math.abs(i-j);if(d<bd){bd=d;best=x}});return best}
+let lastJ=0,dirJ=1;
+function paint(fi){const j=Math.min(C.n-1,Math.floor(fi)),k=fi-j;if(j!==lastJ){dirJ=j>lastJ?1:-1;lastJ=j}C.want=j;
+ dec(j);dec(j+1);for(let d=2;d<(MOB?20:24);d++)dec(j+d*dirJ);dec(j-dirJ);
+ if(j!==C._pj){C._pj=j;window.__paints++;const kk=src(j);if(kk<0||!C.bm.has(kk))window.__miss++}
+ const A=got(j),kb=src(j+1),B=kb>=0&&kb!==src(j)?C.bm.get(kb):null;if(!A)return;
+ const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(devicePixelRatio||1,2,(MOB?1800:2560)/Math.max(w,h*16/9));if(cv.width!==Math.round(w*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r);lastId=''}
+ const id=j+':'+A.q+':'+(B?B.q+':'+Math.round(k*20):-1);if(id===lastId)return;lastId=id;
+ const x=cv.getContext('2d');x.imageSmoothingQuality='high';const dr=(e,a)=>{const b=e.b,sc=Math.max(cv.width/b.width,cv.height/b.height),dw=b.width*sc,dh=b.height*sc;x.globalAlpha=a;x.drawImage(b,(cv.width-dw)/2,(cv.height-dh)/2,dw,dh)};
+ dr(A,1);if(B&&k>.06)dr(B,k);x.globalAlpha=1}
+window.__ok=()=>!C||(C.bm.has(src(C.want))&&(C.want+1>=C.n||src(C.want+1)<0||C.bm.has(src(C.want+1))));
+function slice(chunk,buf,q){const u=new Uint8Array(buf);let o=0;chunk.sel.forEach((j,i)=>{const l=chunk.len[i];C.blob[j]=new Blob([u.subarray(o,o+l)],{type:'image/webp'});C.q[j]=q;o+=l;
+ const e=C.bm.get(j);if(e&&e.q<q)lastId=''})}
+fetch('idx2.json').then(r=>r.json()).then(async ix=>{const L=ix.packs[MOB?'m1':'d1'],Hq=ix.packs[MOB?'m2':'d2'];
+ C={n:ix.n,cum:ix.cum,blob:new Array(ix.n),q:new Array(ix.n).fill(0),bm:new Map(),pend:new Set(),want:0};
+ const ch=L.chunks[0],res=await fetch(ch.file);const total=+res.headers.get('content-length')||ch.len.reduce((a,b)=>a+b,0);const rd=res.body.getReader();const parts=[];let gotN=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);gotN+=value.length;document.querySelector('#load u').style.width=(gotN/total*100)+'%'}
+ const u=new Uint8Array(gotN);let o=0;parts.forEach(p=>{u.set(p,o);o+=p.length});slice(ch,u.buffer,0);
+ for(let j=0;j<12;j++)dec(j);$('load').style.display='none';window.__ready=true;
+ // 雲海和產品大圖先在背景解好，第一次滑到時才不會頓
+ (window.requestIdleCallback||setTimeout)(()=>{['img/sky.jpg','img/clouds_tile.webp',...P.map(p=>'ph/'+p.img.slice(0,5)+'.webp')].forEach(u=>{const m=new Image();m.src=u;m.decode&&m.decode().catch(()=>{})});document.querySelectorAll('.prod img').forEach(m=>m.decode&&m.decode().catch(()=>{}))},{timeout:1500});
+ // 高畫質：照目前位置由近到遠，一段一段載
+ const left=Hq.chunks.map((c,i)=>i);
+ while(left.length){const cur=C.want;left.sort((a,b)=>Math.abs((Hq.chunks[a].sel[0]+Hq.chunks[a].sel.at(-1))/2-cur)-Math.abs((Hq.chunks[b].sel[0]+Hq.chunks[b].sel.at(-1))/2-cur));
+  const c=Hq.chunks[left.shift()];try{const b=await (await fetch(c.file)).arrayBuffer();slice(c,b,1);window.__hd++}catch(e){}}
+});
 /* ---------- 產品從雲海升起 ---------- */
 const P=[
  {nm:'光泉鮮乳',img:'01011_光泉鮮乳936ml.png',url:'Milk',col:'#D80000',tint:'#fff6ee',wash:'rgba(255,250,244,.35)',y:'1956',fact:'乳源來自 100% 國家 A 級生乳。成分無調整，呈現 100% 純天然的原始風味，冷藏 13 天。',src:'光泉官網・光泉鮮乳'},
@@ -206,7 +219,7 @@ const P=[
  {nm:'午后時光 重乳奶茶',img:'03341_重乳奶茶330ml.png',url:'TeaTime',col:'#C00000',tint:'#f2b08c',wash:'rgba(200,90,50,.22)',y:'',fact:'重乳系列，乳含量 60%。',src:'光泉官網・午后時光'},
 ];
 const prods=$('prods'),dots=$('dots');
-P.forEach((p,i)=>{const d=document.createElement('div');d.className='prod';d.innerHTML=`<img src="p/${p.img}" alt="${p.nm}">`;prods.appendChild(d);p.el=d;dots.appendChild(document.createElement('i'))});
+P.forEach((p,i)=>{const d=document.createElement('div');d.className='prod';d.innerHTML=`<img decoding="async" src="ph/${p.img.slice(0,5)}.webp" alt="${p.nm}">`;prods.appendChild(d);p.el=d;dots.appendChild(document.createElement('i'))});
 const PET=[...Array(MOB?10:18)].map((_,i)=>{const e=document.createElement('div');e.className='petal';const s=8+Math.random()*12;e.style.width=s+'px';e.style.height=s+'px';$('rs').appendChild(e);return {e,x:Math.random(),y:Math.random(),r:Math.random()*360,s:.5+Math.random()}});
 let shown=-1;
 function setInfo(i){if(i===shown)return;shown=i;const p=P[i];$('no').textContent=`0${i+1} / 0${P.length}`;$('no').style.color=p.col;$('nm').textContent=p.nm;$('fact').textContent=p.fact;$('src').textContent='出處：'+p.src;
@@ -236,18 +249,23 @@ function fill(row,wcm){// 依權重先放，再輪流加到排滿
 function buildChiller(){
  const cs=$('case');cs.innerHTML='';const k=+getComputedStyle($('chill')).getPropertyValue('--k')||4.8;
  const bays=BAYS.map(()=>{const b=document.createElement('div');b.className='bay';cs.appendChild(b);return b});
- BAYS.forEach((sh,bi)=>{const bay=bays[bi];const wcm=(bay.clientWidth-14)/k;
-  sh.forEach((row,li)=>{const cnt=fill(row,wcm);const deck=document.createElement('div');deck.className='deck';deck.style.height=`calc(var(--k) * ${SHELF_CM[li]}px)`;deck.style.marginBottom='34px';
+ // 一層一層排，每排完一層就讓瀏覽器喘口氣（不會一次卡住）
+ const jobs=[];BAYS.forEach((sh,bi)=>sh.forEach((row,li)=>jobs.push([bi,row,li])));const wcm=(bays[0].clientWidth-14)/k;
+ const decks=jobs.map(([bi,,li])=>{const d=document.createElement('div');d.className='deck';d.style.height=`calc(var(--k) * ${SHELF_CM[li]}px)`;d.style.marginBottom='34px';bays[bi].appendChild(d);return d});
+ const idle=window.requestIdleCallback||(f=>setTimeout(f,16));let ji=0;
+ (function next(){if(ji>=jobs.length)return;const [bi,row,li]=jobs[ji],deck=decks[ji];ji++;{const cnt=fill(row,wcm);const deck=document.createElement('div');deck.className='deck';deck.style.height=`calc(var(--k) * ${SHELF_CM[li]}px)`;deck.style.marginBottom='34px';
    const [nb,lift]=BACK[li];let html='<div class="top"></div>';
    for(let r=nb;r>=0;r--){html+=`<div class="row r${r}" style="bottom:${r*lift}px;transform:scale(${1-r*.025});">`;
     row.forEach(([id,nm,vol,cm],j)=>{for(let c=0;c<cnt[j];c++){const rot=(R()-.5)*1.4,dy=(R()-.5)*1.5,g=.25+R()*.25;
-     const im=`<img src="p2/${id}.webp" alt="${nm} ${vol}" data-n="${nm} ${vol}" style="--cm:${cm};--r:${rot.toFixed(2)}deg;--dy:${dy.toFixed(1)}px;--g:${g.toFixed(2)}">`;
+     const im=`<img decoding="async" src="p2/${id}.webp" alt="${nm} ${vol}" data-n="${nm} ${vol}" style="--cm:${cm};--r:${rot.toFixed(2)}deg;--dy:${dy.toFixed(1)}px;--g:${g.toFixed(2)}">`;
      html+=r===0?`<a href="https://www.kuangchuan.com/Product/${URL2[id]}" target="_blank" rel="noopener">${im}</a>`:im}});
     html+='</div>'}
    html+='<div class="wire"></div>';
    html+=li===SHELF_CM.length-1?`<div class="banner2"><img src="img/logo.png" alt="">光泉　鮮乳・乳品・冷藏飲品</div>`:`<div class="lip"><div class="fence"></div><div class="tags">${row.map((r,j)=>`<span class="tag${j%2?'':' y'}">${r[1]} ${r[2]}</span>`).join('')}</div></div>`;
-   deck.innerHTML=html;bay.appendChild(deck)})});
- const tip=$('tip');cs.querySelectorAll('.r0 img').forEach(m=>{m.addEventListener('mouseenter',()=>{tip.textContent=m.dataset.n+'　→ 光泉官網';tip.style.opacity=1});m.addEventListener('mousemove',e=>{tip.style.left=e.clientX+14+'px';tip.style.top=e.clientY+14+'px'});m.addEventListener('mouseleave',()=>tip.style.opacity=0)})}
+   deck.innerHTML=html}idle(next,{timeout:120})})()}
+// 滑鼠提示：整個櫃子共用一個監聽（不用幾百個）
+{const tip=$('tip'),cs=$('case');cs.addEventListener('mouseover',e=>{const m=e.target.closest('.r0 img');if(m){tip.textContent=m.dataset.n+'　→ 光泉官網';tip.style.opacity=1}else tip.style.opacity=0});
+ cs.addEventListener('mousemove',e=>{tip.style.left=e.clientX+14+'px';tip.style.top=e.clientY+14+'px'});cs.addEventListener('mouseleave',()=>tip.style.opacity=0)}
 let pend=-1;function prepChiller(){if(pend>=0)return;pend=0;new Set(BAYS.flat(2).map(r=>r[0])).forEach(id=>{pend++;const m=new Image();m.onload=()=>{RAT[id]=m.naturalWidth/m.naturalHeight;if(--pend===0)(window.requestIdleCallback||setTimeout)(()=>buildChiller(),{timeout:400})};m.src='p2/'+id+'.webp'})}
 // 快滑到冷藏櫃（前兩個螢幕）、瀏覽器有空時才排，不跟橫幅搶時間
 new IntersectionObserver((es,o)=>es.forEach(e=>{if(e.isIntersecting){prepChiller();o.disconnect()}}),{rootMargin:'200% 0px'}).observe($('fridge'));
@@ -272,7 +290,7 @@ const t1=document.querySelector('.t1'),cue=document.querySelector('.cue'),t2=doc
 let shownI=-1;
 function draw(y){const vh=innerHeight;
  const hp=clamp((y-L_.heroTop)/(L_.heroH-vh));
- if(C&&C.blobs)paint(fidx(clamp(hp/.9)));
+ if(C&&C.blob)paint(fidx(clamp(hp/.9)));
  const a1=1-eo(lin(hp,0,.08));t1.style.opacity=a1;t1.style.transform=`translateY(${(1-a1)*-30}px)`;cue.style.opacity=.8*(1-lin(hp,0,.03));
  const a2=eo(lin(hp,.9,.98));t2.style.opacity=a2;t2.style.transform=`translateY(${(1-a2)*30}px) scale(${.96+.04*a2})`;
  const y0=L_.riseTop+vh,rp=(y-y0)/(L_.riseH-2*vh);SET($('rs'),'opacity',lin(y,L_.riseTop+.25*vh,L_.riseTop+.85*vh).toFixed(3));
