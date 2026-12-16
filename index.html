@@ -64,11 +64,11 @@ a{color:inherit;text-decoration:none}
 .bay+.bay{border-left:10px solid #eceeef;box-shadow:-6px 0 10px -6px rgba(0,0,0,.25)}
 .deck{position:relative;margin-bottom:0}
 .rows{position:relative;display:flex;align-items:flex-end;justify-content:center;height:100%}
-.row{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:center;transform-origin:50% 100%}
-.row img{display:block;height:calc(var(--k) * var(--cm) * 1px);width:auto;margin-right:calc(var(--k) * var(--g) * 1px);transform:rotate(var(--r)) translateY(var(--dy));transform-origin:50% 100%}
-.row.r0 img{filter:drop-shadow(0 2px 2px rgba(0,0,0,.16));transition:transform .25s;cursor:pointer}
-.row.r0 a:hover img,.row.r0 img:hover{transform:translateY(-8px)}
-.row.r1{filter:brightness(.86) saturate(.95)}.row.r2{filter:brightness(.72) saturate(.9)}.row.r3{filter:brightness(.6) saturate(.85)}
+ .deck .row{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:center;transform-origin:50% 100%}
+ .deck .row img{display:block;height:calc(var(--k) * var(--cm) * 1px);width:auto;margin-right:calc(var(--k) * var(--g) * 1px);transform:rotate(var(--r)) translateY(var(--dy));transform-origin:50% 100%}
+ .deck .row.r0 img{filter:drop-shadow(0 2px 2px rgba(0,0,0,.16));transition:transform .25s;cursor:pointer}
+ .deck .row.r0 a:hover img, .deck .row.r0 img:hover{transform:translateY(-8px)}
+ .deck .row.r1{filter:brightness(.86) saturate(.95)} .deck .row.r2{filter:brightness(.72) saturate(.9)} .deck .row.r3{filter:brightness(.6) saturate(.85)}
 .top{position:absolute;left:-6px;right:-6px;bottom:0;background:linear-gradient(rgba(120,130,138,.0),rgba(120,130,138,.22));pointer-events:none}
 .wire{position:absolute;left:-6px;right:-6px;bottom:-8px;height:8px;background:repeating-linear-gradient(90deg,#9aa1a6 0 2px,#c9ced1 2px 11px);box-shadow:0 6px 10px rgba(0,0,0,.18);z-index:3}
 .lip{position:absolute;left:-8px;right:-8px;bottom:-30px;height:24px;z-index:6;display:flex;flex-direction:column}
@@ -121,7 +121,7 @@ footer{max-width:1180px;margin:10vh auto 0;display:flex;justify-content:space-be
 }
 </style></head><body>
 <div class="badge">概念作品・非官方</div>
-<nav class="nav" id="nav"><img src="img/logo.png" alt="光泉"><a class="l" href="#rise">產品</a><a class="l" href="#fridge">冷藏櫃</a><a class="l" href="#buy">線上購</a><a class="l" href="#buy">業務洽談</a><a class="l" href="#game">小遊戲</a></nav>
+<nav class="nav" id="nav"><img src="img/logo.png" alt="光泉"><a class="l" href="#rise">產品</a><a class="l" href="#fridge">冷藏櫃</a><a class="l" href="#game">小遊戲</a></nav>
 
 <section id="hero"><div class="stage">
  <canvas id="cv"></canvas>
@@ -155,11 +155,7 @@ footer{max-width:1180px;margin:10vh auto 0;display:flex;justify-content:space-be
 </section>
 <div class="tip" id="tip"></div>
 
-<section id="buy">
- <a class="shop" href="https://www.kuangchuan.com/" target="_blank" rel="noopener"><img class="pk" src="ph/03046.webp" alt=""><img class="pk pk2" src="ph/02032.webp" alt="">
-  <small>光泉線上購</small><h3>整箱，<br>送到家。</h3><p>線上購以常溫品為主，按箱賣（24 入或 12 入）。茉莉蜜茶 300ml 24 入 $288。（價格取自光泉線上購，示意連結到官網首頁）</p><span class="go">去逛逛 →</span></a>
- <a class="b2b" href="https://www.kuangchuan.com/" target="_blank" rel="noopener"><small>業務洽談</small><h3>開店、通路、<br>企業團購。</h3><p>餐飲、咖啡店、企業福委，商務用乳品和飲料都可以談。（示意連結到官網首頁）</p><span class="go">跟業務聊聊 →</span></a>
-</section>
+
 
 <section id="game">
  <div class="row"><div><small style="letter-spacing:.3em;font-size:13px;opacity:.7">小遊戲</small><h2>45 秒，<br>把鮮乳送到你桌上。</h2>
@@ -253,7 +249,7 @@ function buildChiller(){
  const jobs=[];BAYS.forEach((sh,bi)=>sh.forEach((row,li)=>jobs.push([bi,row,li])));const wcm=(bays[0].clientWidth-14)/k;
  const decks=jobs.map(([bi,,li])=>{const d=document.createElement('div');d.className='deck';d.style.height=`calc(var(--k) * ${SHELF_CM[li]}px)`;d.style.marginBottom='34px';bays[bi].appendChild(d);return d});
  const idle=window.requestIdleCallback||(f=>setTimeout(f,16));let ji=0;
- (function next(){if(ji>=jobs.length)return;const [bi,row,li]=jobs[ji],deck=decks[ji];ji++;{const cnt=fill(row,wcm);const deck=document.createElement('div');deck.className='deck';deck.style.height=`calc(var(--k) * ${SHELF_CM[li]}px)`;deck.style.marginBottom='34px';
+ (function next(){if(ji>=jobs.length)return;const [bi,row,li]=jobs[ji],deck=decks[ji];ji++;{const cnt=fill(row,wcm);
    const [nb,lift]=BACK[li];let html='<div class="top"></div>';
    for(let r=nb;r>=0;r--){html+=`<div class="row r${r}" style="bottom:${r*lift}px;transform:scale(${1-r*.025});">`;
     row.forEach(([id,nm,vol,cm],j)=>{for(let c=0;c<cnt[j];c++){const rot=(R()-.5)*1.4,dy=(R()-.5)*1.5,g=.25+R()*.25;
