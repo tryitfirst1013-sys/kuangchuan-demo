@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex">
+<title>送到你桌上｜光泉鮮乳小遊戲</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@400;700&family=Fraunces:wght@800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#e9e4d8;font-family:"Noto Sans TC",system-ui,sans-serif;color:#14213d;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas{display:block}
+.hud{position:fixed;left:0;right:0;top:0;padding:18px 20px;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-start;z-index:3}
+.score{font-family:"Fraunces",serif;font-weight:800;font-size:56px;line-height:1;color:#14213d;text-shadow:0 2px 18px rgba(255,255,255,.6)}
+.combo{font-size:14px;font-weight:700;color:#d3242c;height:20px;margin-top:4px}
+.timer{font-family:"Fraunces",serif;font-weight:800;font-size:34px;line-height:1;margin-top:12px;color:#14213d;font-variant-numeric:tabular-nums}.pen{font-size:13px;font-weight:700;color:#d3242c;height:18px;margin-top:4px}
+.badge{display:inline-block;background:#14213d;color:#fff;font-size:11px;padding:5px 11px;border-radius:99px;letter-spacing:.08em}
+.route{position:fixed;left:20px;right:20px;top:128px;display:flex;gap:4px;z-index:3;pointer-events:none}
+.route i{flex:1;height:4px;border-radius:2px;background:rgba(20,33,61,.15);transition:background .4s}
+.route i.on{background:#d3242c}
+.stage{position:fixed;left:20px;top:142px;font-size:13px;font-weight:700;letter-spacing:.1em;z-index:3;pointer-events:none;color:#14213d;opacity:.8}
+.banner{position:fixed;left:50%;top:20%;transform:translate(-50%,-20px);opacity:0;transition:.6s;z-index:4;pointer-events:none;text-align:center;width:min(520px,88vw);background:rgba(255,253,248,.92);backdrop-filter:blur(8px);border-radius:18px;padding:18px 22px;box-shadow:0 10px 40px rgba(20,33,61,.15)}
+.banner.show{opacity:1;transform:translate(-50%,0)}
+.banner small{display:block;font-size:12px;letter-spacing:.25em;color:#d3242c;font-weight:700}
+.banner b{display:block;font-family:"Noto Serif TC",serif;font-size:30px;font-weight:900;margin:2px 0 6px}
+.banner p{font-size:14.5px;color:#33384a}
+.banner em{display:block;font-style:normal;font-size:11px;color:#8a877e;margin-top:6px}
+.hint{position:fixed;left:0;right:0;bottom:40px;text-align:center;font-size:15px;color:#33384a;z-index:3;pointer-events:none;transition:opacity .5s}
+.power{position:fixed;left:50%;bottom:22px;width:160px;height:4px;margin-left:-80px;border-radius:2px;background:rgba(20,33,61,.12);z-index:3;overflow:hidden}
+.power i{display:block;height:100%;width:0;background:#d3242c}
+.panel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:10;background:rgba(233,228,216,.6);backdrop-filter:blur(6px)}
+.panel.show{display:flex}
+.card{background:#fffdf8;border-radius:22px;padding:30px 28px;width:min(400px,90vw);text-align:center;box-shadow:0 20px 60px rgba(20,33,61,.2)}
+.card h1{font-family:"Noto Serif TC",serif;font-weight:900;font-size:34px;line-height:1.2}
+.card .sub{font-size:14px;color:#6b6a64;margin:8px 0 18px}
+.card .big{font-family:"Fraunces",serif;font-weight:800;font-size:72px;line-height:1;color:#d3242c}
+.card .where{font-size:15px;margin:6px 0 18px}
+.card button{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:99px;padding:12px 26px;margin:4px;cursor:pointer}
+.btn1{background:#14213d;color:#fff}.btn2{background:#efe9dc;color:#14213d}
+.card ol{text-align:left;font-size:13.5px;color:#33384a;padding-left:20px;margin:0 0 18px}
+.foot{font-size:11px;color:#8a877e;margin-top:14px;line-height:1.5}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#14213d;color:#fff;font-size:13px;padding:8px 14px;border-radius:99px;opacity:0;transition:.3s;z-index:12}
+.toast.show{opacity:1}
+.rank{margin:4px 0 14px}.nm{display:flex;gap:6px;justify-content:center;margin-bottom:8px}.nm input{font:inherit;font-size:15px;border:1px solid #d9d2c3;border-radius:99px;padding:9px 14px;width:60%;background:#fff;user-select:text;-webkit-user-select:text}
+.myrank{font-weight:700;color:#d3242c;font-size:15px;min-height:22px}
+.board{list-style:none;padding:0!important;text-align:left;font-size:14px;max-height:190px;overflow:auto;border-top:1px solid #eee5d4;margin-top:6px}
+.board li{display:flex;gap:10px;padding:6px 4px;border-bottom:1px solid #f2ece0}.board li b{width:26px;color:#8a877e}.board li span{flex:1}.board li.me{background:#fdf0ef;font-weight:700}
+</style>
+</head>
+<body>
+<div class="hud"><div><div class="score" id="score">0</div><div class="combo" id="combo"></div></div><div style="text-align:right"><div class="badge">概念作品・非官方</div><div class="timer" id="timer">00:45.0</div><div class="pen" id="pen"></div></div></div>
+<div class="route" id="route"></div>
+<div class="stage" id="stageName"></div>
+<div class="banner" id="banner"><small id="bnNo"></small><b id="bnName"></b><p id="bnFact"></p><em id="bnSrc"></em></div>
+<div class="hint" id="hint">按住蓄力，放開就跳</div>
+<div class="power"><i id="power"></i></div>
+
+<div class="panel show" id="start"><div class="card">
+  <h1>送到你桌上</h1>
+  <div class="sub">一盒光泉鮮乳，從牧場跳到你家餐桌</div>
+  <ol><li>按住畫面蓄力，放開就跳</li><li>限時 45 秒：時間到，看你送到第幾站、跳了幾格</li><li>跳到正中間前進 2 格（一般 1 格），越準越快</li><li>掉下去扣 3 秒，從原地再跳</li><li>越後面的站，平台越小、越遠；送到餐桌還能繼續衝分</li><li>成績會進排行榜，看你第幾名</li></ol>
+  <div class="where" id="startBest"></div><button class="btn1" id="go">開始</button>
+  <div class="foot">概念作品・非官方。「試了再說」製作的提案示意，與光泉牧場股份有限公司無關。每站的說明取自光泉官網。</div>
+</div></div>
+
+<div class="panel" id="over"><div class="card">
+  <div class="sub" style="margin:0 0 6px" id="overSub">送達餐桌，花了</div>
+  <div class="big" id="overScore">0</div>
+  <h1 id="overWhere" style="font-size:22px;margin-top:8px"></h1>
+  <div class="where" id="overBest"></div>
+  <div class="rank" id="rankBox"><div class="nm"><input id="nick" maxlength="10" placeholder="輸入暱稱上榜"><button class="btn1" id="submit">上榜</button></div>
+  <div class="myrank" id="myRank"></div><ol class="board" id="board"></ol><div class="foot" id="boardNote">這台裝置上的排名（示意）。正式上線接上存分數的伺服器，就是全部網友一起排。</div></div>
+  <button class="btn1" id="again">再挑戰一次</button><button class="btn2" id="share">複製成績</button>
+</div></div>
+<div class="toast" id="toast">已複製</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ---------- 七站（說明都來自光泉官網，見 研究/流程查證.md） ---------- */
+const STAGES=[
+  {at:0, name:'牧場', fact:'光泉鮮乳嚴選國內最專業的酪農戶合作。', src:'光泉官網・光泉鮮乳', ground:0xc9d6a3, fog:0xe3ead0, kinds:['hay','crate']},
+  {at:6, name:'收乳', fact:'每天由專人專車收乳，全程低溫保鮮運送。', src:'光泉官網・光泉鮮乳', ground:0xc7cdd2, fog:0xe4e8ec, kinds:['tank','tank','crate']},
+  {at:12,name:'驗收', fact:'原料進廠先驗收；2019 年導入近紅外線分析儀（NIR）掌握原料品質。', src:'光泉官網・大園工廠', ground:0xd5d9dc, fog:0xeceff1, kinds:['steelbox','tank']},
+  {at:18,name:'實驗室', fact:'動物用藥多重殘留 48 項、農藥 410 項、三聚氰胺、黃麴毒素 M1 都驗。', src:'光泉官網・食安檢測項目', ground:0xe8ecef, fog:0xf4f6f8, kinds:['lab','lab','steelbox']},
+  {at:25,name:'充填', fact:'充填線用 CCD 視覺辨識，檢查日期印字、內容量和封口。', src:'光泉官網・大園工廠', ground:0xcfd4d8, fog:0xe6e9ec, kinds:['steelbox','tank']},
+  {at:32,name:'冷藏', fact:'光泉鮮乳（成分無調整）冷藏保存 13 天。', src:'光泉官網・光泉鮮乳', ground:0xd6e3ee, fog:0xeaf2f8, kinds:['frost','frost','steelbox']},
+  {at:40,name:'餐桌', fact:'送到你桌上了。', src:'', ground:0xd9c3a0, fog:0xf1e6d2, kinds:['table','plate','table']},
+];
+const routeEl=document.getElementById('route');STAGES.forEach(()=>routeEl.appendChild(document.createElement('i')));
+
+/* ---------- renderer ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),0.02).texture;
+scene.background=new THREE.Color(0xe3ead0);scene.fog=new THREE.Fog(0xe3ead0,18,42);
+const camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,0.1,200);
+const CAM=new THREE.Vector3(-9,12,9);
+const hemi=new THREE.HemisphereLight(0xffffff,0xb8a98a,0.55);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff3dc,2.2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:60});sun.shadow.bias=-0.0004;sun.shadow.radius=4;
+scene.add(sun,sun.target);
+const groundMat=new THREE.MeshStandardMaterial({color:0xc9d6a3,roughness:1});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+
+/* ---------- procedural textures（全部程式畫，不用外部圖） ---------- */
+function canvasTex(w,h,draw,repeat){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(repeat){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...repeat);}return t;}
+const R=(a,b)=>a+Math.random()*(b-a);
+const texHay=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#c9a24f';g.fillRect(0,0,w,h);for(let i=0;i<2600;i++){g.strokeStyle=`hsla(${R(38,50)},${R(45,70)}%,${R(35,72)}%,${R(.4,.9)})`;g.lineWidth=R(1,2.5);const x=R(0,w),y=R(0,h),a=R(-.25,.25);g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*R(20,70),y+Math.sin(a)*R(20,70));g.stroke();}},[2,1]);
+const texHayTop=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#b8913f';g.fillRect(0,0,w,h);for(let r=8;r<256;r+=R(3,7)){g.strokeStyle=`hsla(42,55%,${R(32,66)}%,.8)`;g.lineWidth=R(1,3);g.beginPath();g.arc(256,256,r,0,7);g.stroke();}});
+const texWood=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#9b6b3d';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=64){g.fillStyle=`hsl(28,${R(35,48)}%,${R(30,42)}%)`;g.fillRect(0,y+2,w,60);for(let i=0;i<40;i++){g.strokeStyle=`rgba(50,28,10,${R(.08,.25)})`;g.lineWidth=R(.5,2);g.beginPath();const yy=y+R(4,60);g.moveTo(0,yy);g.bezierCurveTo(w*.3,yy+R(-6,6),w*.7,yy+R(-6,6),w,yy);g.stroke();}g.fillStyle='rgba(30,15,5,.5)';g.fillRect(0,y,w,3);}});
+const texSteel=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#b9bec2';g.fillRect(0,0,w,h);for(let i=0;i<1600;i++){g.strokeStyle=`rgba(${R(140,240)|0},${R(145,245)|0},${R(150,250)|0},${R(.05,.25)})`;g.lineWidth=R(.5,1.5);const y=R(0,h);g.beginPath();g.moveTo(0,y);g.lineTo(w,y+R(-2,2));g.stroke();}});
+const texTable=canvasTex(1024,1024,(g,w,h)=>{g.fillStyle='#a8784a';g.fillRect(0,0,w,h);for(let i=0;i<220;i++){g.strokeStyle=`rgba(70,40,15,${R(.05,.22)})`;g.lineWidth=R(1,4);g.beginPath();const y=R(0,h);g.moveTo(0,y);g.bezierCurveTo(w*.3,y+R(-20,20),w*.6,y+R(-20,20),w,y+R(-10,10));g.stroke();}});
+const texFrost=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#eef5fb';g.fillRect(0,0,w,h);for(let i=0;i<900;i++){g.fillStyle=`rgba(255,255,255,${R(.3,.9)})`;g.beginPath();g.arc(R(0,w),R(0,h),R(.5,2.5),0,7);g.fill();}for(let i=0;i<60;i++){g.strokeStyle='rgba(170,200,225,.35)';g.lineWidth=1;g.beginPath();const x=R(0,w),y=R(0,h);g.moveTo(x,y);g.lineTo(x+R(-30,30),y+R(-30,30));g.stroke();}});
+const texLab=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#f4f5f3';g.fillRect(0,0,w,h);g.strokeStyle='rgba(0,0,0,.06)';for(let i=0;i<=w;i+=128){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke();}});
+
+/* carton label：示意包裝（不是光泉的正式包裝檔） */
+function cartonSide(front){return canvasTex(256,384,(g,w,h)=>{g.fillStyle='#fbfaf6';g.fillRect(0,0,w,h);g.fillStyle='#d3242c';g.fillRect(0,0,w,64);
+  if(front){g.fillStyle='#1d4f9c';g.font='900 64px "Noto Serif TC", serif';g.textAlign='center';g.fillText('光泉',w/2,170);g.fillText('鮮乳',w/2,240);
+    g.fillStyle='#d3242c';g.font='700 22px "Noto Sans TC", sans-serif';g.fillText('成分無調整',w/2,290);
+    g.strokeStyle='#d3242c';g.lineWidth=4;g.beginPath();const cx=w/2,cy=330;g.moveTo(cx,cy+22);g.bezierCurveTo(cx-40,cy-2,cx-24,cy-28,cx,cy-10);g.bezierCurveTo(cx+24,cy-28,cx+40,cy-2,cx,cy+22);g.stroke();}
+  else{g.fillStyle='#1d4f9c';g.font='700 20px "Noto Sans TC", sans-serif';g.textAlign='center';g.fillText('冷藏保存 13 天',w/2,200);g.font='400 15px "Noto Sans TC", sans-serif';g.fillStyle='#777';g.fillText('概念示意包裝',w/2,360);}
+});}
+
+/* ---------- player：尖頂紙盒 ---------- */
+const player=new THREE.Group();const body=new THREE.Group();player.add(body);
+const CW=0.62,CH=1.0,ROOF=0.34;
+{
+  const sides=[cartonSide(true),cartonSide(false),cartonSide(false),cartonSide(false)];
+  const mats=[0,1,2,3].map(i=>new THREE.MeshStandardMaterial({map:sides[i],roughness:.55}));
+  const box=new THREE.Mesh(new THREE.BoxGeometry(CW,CH,CW),[mats[1],mats[2],new THREE.MeshStandardMaterial({color:0xfbfaf6}),new THREE.MeshStandardMaterial({color:0xfbfaf6}),mats[0],mats[3]]);
+  box.position.y=CH/2;box.castShadow=true;body.add(box);
+  // gable roof: triangular prism
+  const shape=new THREE.Shape();shape.moveTo(-CW/2,0);shape.lineTo(0,ROOF);shape.lineTo(CW/2,0);shape.lineTo(-CW/2,0);
+  const roof=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:CW,bevelEnabled:false}),new THREE.MeshStandardMaterial({color:0xf6f3ec,roughness:.6}));
+  roof.position.set(0,CH,-CW/2);roof.castShadow=true;body.add(roof);
+  const fin=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.09,CW),new THREE.MeshStandardMaterial({color:0xefebe2,roughness:.6}));fin.position.set(0,CH+ROOF+0.035,0);fin.castShadow=true;body.add(fin);
+  const band=new THREE.Mesh(new THREE.BoxGeometry(CW+0.004,0.004,CW+0.004),new THREE.MeshStandardMaterial({color:0xd3242c}));band.position.y=CH-0.002;body.add(band);
+}
+body.rotation.y=-Math.PI/4;scene.add(player);
+
+/* ---------- platforms ---------- */
+const TOP=1.0;
+function makePlatform(kind){
+  const g=new THREE.Group();let mesh,size,shape='box';
+  const s=R(1.5,2.3)*(1-0.075*(makePlatform.lv||0));
+  if(kind==='hay'){shape='cyl';size=s*.48;mesh=new THREE.Mesh(new THREE.CylinderGeometry(size,size,TOP,48),[new THREE.MeshStandardMaterial({map:texHay,roughness:1}),new THREE.MeshStandardMaterial({map:texHayTop,roughness:1}),new THREE.MeshStandardMaterial({map:texHayTop,roughness:1})]);}
+  else if(kind==='crate'){size=s;mesh=new THREE.Mesh(new THREE.BoxGeometry(s,TOP,s),new THREE.MeshStandardMaterial({map:texWood,roughness:.85}));}
+  else if(kind==='tank'){shape='cyl';size=s*.46;mesh=new THREE.Mesh(new THREE.CylinderGeometry(size,size,TOP,64),new THREE.MeshStandardMaterial({map:texSteel,metalness:.55,roughness:.32,color:0xf2f4f6}));
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(size,0.03,10,64),new THREE.MeshStandardMaterial({metalness:1,roughness:.2,color:0xffffff}));rim.rotation.x=Math.PI/2;rim.position.y=TOP/2;mesh.add(rim);}
+  else if(kind==='steelbox'){size=s;mesh=new THREE.Mesh(new THREE.BoxGeometry(s,TOP,s),new THREE.MeshStandardMaterial({map:texSteel,metalness:.5,roughness:.38,color:0xf0f2f4}));}
+  else if(kind==='lab'){size=s;mesh=new THREE.Mesh(new THREE.BoxGeometry(s,TOP,s),new THREE.MeshPhysicalMaterial({map:texLab,roughness:.25,clearcoat:.6,color:0xffffff}));
+    const tubeMat=new THREE.MeshPhysicalMaterial({color:0xffffff,transmission:.9,roughness:.05,thickness:.2,transparent:true});
+    for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.32,16),tubeMat);t.position.set(s/2-.18,TOP/2+.16,-s/2+.2+i*.14);mesh.add(t);}}
+  else if(kind==='frost'){size=s;mesh=new THREE.Mesh(new THREE.BoxGeometry(s,TOP,s),new THREE.MeshPhysicalMaterial({map:texFrost,roughness:.5,clearcoat:.3,color:0xf3f8fc}));}
+  else if(kind==='table'){size=s;mesh=new THREE.Mesh(new THREE.BoxGeometry(s,TOP,s),new THREE.MeshStandardMaterial({map:texTable,roughness:.55}));}
+  else {shape='cyl';size=s*.48;mesh=new THREE.Mesh(new THREE.CylinderGeometry(size,size*.92,TOP,64),new THREE.MeshPhysicalMaterial({color:0xfdfcf8,roughness:.15,clearcoat:1}));}
+  mesh.position.y=TOP/2;mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);
+  g.userData={shape,size};scene.add(g);return g;
+}
+function inside(p,pt,pad=0){const d=pt.clone().sub(p.position);if(p.userData.shape==='cyl')return Math.hypot(d.x,d.z)<=p.userData.size+pad;return Math.abs(d.x)<=p.userData.size/2+pad&&Math.abs(d.z)<=p.userData.size/2+pad;}
+
+/* ---------- state ---------- */
+let plats=[],cur,next,score=0,combo=0,stageIdx=0,state='idle',charge=0,chargeStart=0,best=0;
+let tStart=0,penalty=0,running=false,finishedAt=0,jumps=0,perfects=0,falls=0;
+const fmt=sec=>{const m=Math.floor(sec/60),x=sec-m*60;return String(m).padStart(2,'0')+':'+x.toFixed(1).padStart(4,'0');};
+const LIMIT=45;const nowT=()=>running?(performance.now()-tStart)/1000+penalty:finishedAt;const left=()=>Math.max(0,LIMIT-nowT());
+try{best=+localStorage.getItem('kc_besttime')||0;}catch(e){}
+const $=id=>document.getElementById(id);
+const camTarget=new THREE.Vector3(),camNow=new THREE.Vector3();
+function stageFor(sc){let i=0;STAGES.forEach((s,j)=>{if(sc>=s.at)i=j;});return i;}
+function spawnNext(){
+  const lv=stageFor(score+1);makePlatform.lv=lv;const st=STAGES[lv];const kind=st.kinds[Math.floor(Math.random()*st.kinds.length)];
+  const p=makePlatform(kind);const dir=Math.random()<.5?new THREE.Vector3(1,0,0):new THREE.Vector3(0,0,-1);
+  const dist=R(2.4+0.25*lv,4.4+0.28*lv);p.position.copy(cur.position).addScaledVector(dir,dist);
+  p.scale.set(.01,.01,.01);p.userData.grow=0;plats.push(p);next=p;
+  if(plats.length>9){const old=plats.shift();scene.remove(old);}
+}
+function setStage(i,announce){
+  stageIdx=i;const st=STAGES[i];
+  [...routeEl.children].forEach((e,j)=>e.classList.toggle('on',j<=i));
+  $('stageName').textContent=`第 ${i+1} 站・${st.name}`;
+  fadeTo.ground=new THREE.Color(st.ground);fadeTo.fog=new THREE.Color(st.fog);
+  if(announce){$('bnNo').textContent=`第 ${i+1} 站 / 共 7 站`;$('bnName').textContent=st.name;$('bnFact').textContent=st.fact;$('bnSrc').textContent=st.src?'出處：'+st.src:'';
+    $('banner').classList.add('show');clearTimeout(setStage.t);setStage.t=setTimeout(()=>$('banner').classList.remove('show'),3200);}
+}
+const fadeTo={ground:new THREE.Color(0xc9d6a3),fog:new THREE.Color(0xe3ead0)};
+function reset(){
+  plats.forEach(p=>scene.remove(p));plats=[];score=0;combo=0;$('score').textContent='0';$('combo').textContent='';makePlatform.lv=0;
+  running=false;tStart=0;penalty=0;finishedAt=0;jumps=0;perfects=0;falls=0;$('timer').textContent=fmt(LIMIT);$('timer').style.color='';$('pen').textContent='';
+  cur=makePlatform('hay');cur.position.set(0,0,0);plats.push(cur);
+  player.position.set(0,TOP,0);player.rotation.set(0,0,0);body.scale.set(1,1,1);
+  spawnNext();next.userData.grow=1;next.scale.set(1,1,1);
+  setStage(0,true);state='idle';updateCam(true);
+}
+function updateCam(snap){camTarget.copy(cur.position).add(next.position).multiplyScalar(.5);if(snap)camNow.copy(camTarget);}
+
+/* ---------- input ---------- */
+function down(e){if(state!=='idle')return;e.preventDefault();state='charging';chargeStart=performance.now();$('hint').style.opacity=0;if(!running&&!finishedAt){running=true;tStart=performance.now();}}
+function up(e){if(state!=='charging')return;e.preventDefault();jump(Math.min((performance.now()-chargeStart)/1000,2.2));}
+addEventListener('pointerdown',e=>{if(e.target.closest('button,input'))return;down(e);});
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat)down(e);});addEventListener('keyup',e=>{if(e.code==='Space')up(e);});
+
+/* ---------- jump ---------- */
+let jumpT=0,from=new THREE.Vector3(),to=new THREE.Vector3(),jdir=new THREE.Vector3(),fallInfo=null;
+const SPEED=2.9;
+function jump(c){
+  state='jumping';jumpT=0;jumps++;from.copy(player.position);
+  jdir.copy(next.position).sub(player.position);jdir.y=0;jdir.normalize();
+  to.copy(from).addScaledVector(jdir,c*SPEED+0.15);to.y=TOP;
+  $('power').style.width='0';
+}
+function land(){
+  const onNext=inside(next,to),onCur=inside(cur,to);
+  if(onNext){
+    const d=to.clone().sub(next.position);const perfect=Math.hypot(d.x,d.z)<0.22;
+    if(perfect){combo++;perfects++;score+=2;$('combo').textContent=combo>1?`正中間 ×${combo}`:'正中間！';splash(next.position);}else{combo=0;score+=1;$('combo').textContent='';}
+    $('score').textContent=score;
+    cur=next;const ns=stageFor(score);spawnNext();updateCam();
+    if(ns!==stageIdx)setStage(ns,true);
+    state='idle';
+  }else if(onCur){state='idle';}
+  else{
+    // 邊緣：半個身體在平台上 → 往外倒
+    const edge=inside(next,to,CW*0.5)?next:(inside(cur,to,CW*0.5)?cur:null);
+    fallInfo={t:0,edge,axis:new THREE.Vector3(jdir.z,0,-jdir.x)};state='falling';
+  }
+}
+function respawn(){
+  falls++;penalty+=3;$('pen').textContent=`掉下去 ${falls} 次・扣 ${penalty} 秒`;
+  player.rotation.set(0,0,0);player.position.set(cur.position.x,TOP,cur.position.z);combo=0;$('combo').textContent='';state='idle';
+}
+function finish(){
+  finishedAt=nowT();running=false;state='over';
+  const isBest=!best||finishedAt<best;if(isBest){best=finishedAt;try{localStorage.setItem('kc_besttime',best);}catch(e){}}
+  $('timer').textContent=fmt(finishedAt);
+  $('overSub').textContent='送達餐桌，花了';$('overScore').textContent=fmt(finishedAt);
+  $('overWhere').textContent=isBest?'新紀錄！':'';
+  $('overBest').textContent=`跳了 ${jumps} 下・正中間 ${perfects} 次・掉下去 ${falls} 次`+(penalty?`（罰 ${penalty} 秒）`:'')+`\n最快 ${fmt(best)}`;
+  $('overBest').style.whiteSpace='pre-line';
+  setTimeout(()=>$('over').classList.add('show'),1400);
+}
+function gameOver(){
+  state='over';if(score>best){best=score;try{localStorage.setItem('kc_best',best);}catch(e){}}
+  $('overWhere').textContent=`第 ${stageIdx+1} 站・${STAGES[stageIdx].name}`;$('overScore').textContent=score;
+  $('overBest').textContent=`最高 ${best} 分`+(stageIdx<6?`｜再 ${STAGES[stageIdx+1].at-score>0?STAGES[stageIdx+1].at-score:1} 分到「${STAGES[stageIdx+1].name}」`:'｜送到餐桌了');
+  setTimeout(()=>$('over').classList.add('show'),500);
+}
+
+/* ---------- 時間到＋排行榜 ---------- */
+// 排行榜：現在存在這台瀏覽器（localStorage）。正式上線把 BOARD.load / BOARD.save 換成打伺服器的 API，就是全網排名。
+const BOARD={key:'kc_board_v1',load(){try{return JSON.parse(localStorage.getItem(this.key))||[]}catch(e){return []}},
+  save(list){try{localStorage.setItem(this.key,JSON.stringify(list.slice(0,100)))}catch(e){}}};
+let lastRun=null;
+const sortB=l=>l.sort((a,b)=>b.score-a.score||b.stage-a.stage||a.ts-b.ts);
+function drawBoard(meTs){
+  const l=sortB(BOARD.load());$('board').innerHTML=l.slice(0,10).map((r,i)=>`<li class="${r.ts===meTs?'me':''}"><b>${i+1}</b><span>${r.name.replace(/[<>&]/g,'')}</span>第 ${r.stage} 站・${r.score} 格</li>`).join('')||'<li><span>還沒有人上榜，你是第一個</span></li>';
+  if(lastRun){const all=sortB([...l.filter(r=>r.ts!==lastRun.ts),lastRun]);const n=all.findIndex(r=>r.ts===lastRun.ts)+1;$('myRank').textContent=`你現在是第 ${n} 名（共 ${all.length} 人）`;}
+}
+function timeUp(){
+  if(state==='over')return;running=false;finishedAt=LIMIT;state='over';$('timer').textContent=fmt(0);
+  lastRun={name:'',score,stage:stageIdx+1,ts:Date.now()};
+  $('overSub').textContent='時間到！你送到';$('overScore').textContent=`第 ${stageIdx+1} 站`;
+  $('overWhere').textContent=`${STAGES[stageIdx].name}・${score} 格`;
+  $('overBest').textContent=`跳了 ${jumps} 下・正中間 ${perfects} 次・掉下去 ${falls} 次`;
+  $('nick').value=localStorage.getItem('kc_nick')||'';$('submit').disabled=false;$('submit').textContent='上榜';drawBoard();
+  setTimeout(()=>$('over').classList.add('show'),900);
+}
+// 跟維大力疊罐遊戲共用同一個後端（2026-12-16 約定）：LB_API 填了就全網排名，送 {p_name,p_score,p_game}，回 {rank,total,top}
+const LB_API=null;
+async function submitScore(){
+  if(!lastRun||$('submit').disabled)return;const name=($('nick').value||'').trim().slice(0,10)||'無名英雄';
+  try{localStorage.setItem('kc_nick',name)}catch(e){}
+  lastRun.name=name;$('submit').disabled=true;$('submit').textContent='已上榜';
+  if(LB_API){try{const r=await fetch(LB_API.submit,{method:'POST',headers:LB_API.headers||{'Content-Type':'application/json'},body:JSON.stringify({p_name:name,p_score:lastRun.score,p_game:'kuangchuan'})});if(!r.ok)throw 0;const res=await r.json();
+    $('myRank').textContent=`你現在是第 ${res.rank} 名（共 ${res.total} 人）`;$('board').innerHTML=res.top.map((t,i)=>`<li><b>${i+1}</b><span>${String(t.name||t.p_name).replace(/[<>&]/g,'')}</span>${t.score??t.p_score} 格</li>`).join('');$('boardNote').textContent='全部網友一起排';return;}
+    catch(e){$('submit').disabled=false;$('submit').textContent='上榜';$('myRank').textContent='排行榜連不上，等一下再試';return;}}
+  const l=BOARD.load();l.push(lastRun);BOARD.save(sortB(l));drawBoard(lastRun.ts);
+}
+
+/* ---------- 正中間：牛奶濺起一圈 ---------- */
+const fx=[];const milkMat=new THREE.MeshPhysicalMaterial({color:0xfdfcf7,roughness:.15,clearcoat:1,transparent:true});
+function splash(pos){
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.4,.05,12,48),milkMat.clone());ring.rotation.x=Math.PI/2;ring.position.copy(pos);ring.position.y=TOP+.02;scene.add(ring);fx.push({m:ring,t:0,type:'ring'});
+  for(let i=0;i<14;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(R(.03,.07),12,10),milkMat.clone());d.position.set(pos.x,TOP+.1,pos.z);const a=R(0,6.28),v=R(1.5,3);d.userData.v=new THREE.Vector3(Math.cos(a)*v*.6,R(3,5),Math.sin(a)*v*.6);d.castShadow=true;scene.add(d);fx.push({m:d,t:0,type:'drop'});}
+}
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function tick(now){
+  const dt=Math.min((now-last)/1000,.05);last=now;
+  if(state==='charging'){charge=Math.min((now-chargeStart)/1000,2.2);const k=charge/2.2;body.scale.set(1+k*.12,1-k*.38,1+k*.12);cur.scale.y=1-k*.18;player.position.y=TOP*cur.scale.y;$('power').style.width=(k*100)+'%';}
+  else if(state==='jumping'){
+    jumpT+=dt/0.5;const t=Math.min(jumpT,1);
+    body.scale.lerp(new THREE.Vector3(1,1,1),.35);cur.scale.y+= (1-cur.scale.y)*.35;
+    player.position.lerpVectors(from,to,t);player.position.y=lerp(from.y,TOP,t)+Math.sin(t*Math.PI)*2.1;
+    player.rotation.set(0,0,0);player.rotateOnWorldAxis(new THREE.Vector3(jdir.z,0,-jdir.x),-t*Math.PI*2);
+    if(t>=1){player.rotation.set(0,0,0);player.position.copy(to);land();}
+  }else if(state==='falling'){
+    fallInfo.t+=dt;const t=fallInfo.t;
+    if(fallInfo.edge){player.rotateOnWorldAxis(fallInfo.axis,-dt*3.2*(inside(fallInfo.edge,to)?-1:1));}
+    player.position.y=Math.max(CW/2*0.6,TOP-4.9*t*t*1.6);
+    if(t>.9&&state==='falling')respawn();
+  }else{body.scale.lerp(new THREE.Vector3(1,1,1),.25);if(cur)cur.scale.y+=(1-cur.scale.y)*.25;}
+  plats.forEach(p=>{if(p.userData.grow<1){p.userData.grow=Math.min(1,p.userData.grow+dt*3.2);const g=p.userData.grow;const e=1+2.7*Math.pow(g-1,3)+1.7*Math.pow(g-1,2);p.scale.set(e,e,e);}});
+  for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;
+    if(f.type==='ring'){const s=1+f.t*4;f.m.scale.set(s,s,s);f.m.material.opacity=Math.max(0,1-f.t*1.6);}
+    else{f.m.userData.v.y-=12*dt;f.m.position.addScaledVector(f.m.userData.v,dt);f.m.material.opacity=Math.max(0,1-f.t*1.2);}
+    if(f.t>1){scene.remove(f.m);fx.splice(i,1);}}
+  if(running){const l=left();$('timer').textContent=fmt(l);$('timer').style.color=l<10?'#d3242c':'';if(l<=0)timeUp();}
+  // camera & light follow
+  if(next){camNow.lerp(camTarget,1-Math.pow(.02,dt));}
+  const aspect=innerWidth/innerHeight;const zoom=aspect<0.8?1.45:1;
+  camera.position.copy(camNow).addScaledVector(CAM,zoom);camera.lookAt(camNow.x,camNow.y+.6,camNow.z);
+  sun.position.copy(camNow).add(new THREE.Vector3(-6,14,8));sun.target.position.copy(camNow);
+  ground.position.x=camNow.x;ground.position.z=camNow.z;
+  groundMat.color.lerp(fadeTo.ground,.03);scene.background.lerp(fadeTo.fog,.03);scene.fog.color.copy(scene.background);
+  renderer.render(scene,camera);requestAnimationFrame(tick);
+}
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+const showBest=()=>{const l=sortB(BOARD.load());$('startBest').textContent=l.length?`目前第 1 名：${l[0].name}・第 ${l[0].stage} 站・${l[0].score} 格`:'';};showBest();
+$('submit').onclick=submitScore;$('nick').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')submitScore();});$('nick').addEventListener('keyup',e=>e.stopPropagation());
+$('go').onclick=()=>{$('start').classList.remove('show');reset();};
+$('again').onclick=()=>{if(lastRun&&!$('submit').disabled)submitScore();$('over').classList.remove('show');reset();};
+window.__kcT={get left(){return left()},timeUp,get t(){return nowT()},get falls(){return falls},get finished(){return finishedAt}};
+$('share').onclick=()=>{const t=`45 秒內，我把一盒光泉鮮乳送到第 ${stageIdx+1} 站「${STAGES[stageIdx].name}」、跳了 ${score} 格。換你挑戰！（試了再說 概念小遊戲）`;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1500);}).catch(()=>prompt('複製這段：',t));};
+cur=makePlatform('hay');plats.push(cur);spawnNext();next.scale.set(1,1,1);next.userData.grow=1;player.position.set(0,TOP,0);updateCam(true);
+window.__kc={get state(){return state},get score(){return score},jump:c=>{if(state==='idle')jump(c)},get next(){return next},get cur(){return cur},get player(){return player},reset};
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
